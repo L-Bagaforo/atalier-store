@@ -1,0 +1,326 @@
+/*
+ * Reusable primitives, declared with @utility so they accept variants
+ * (hover:, md:, group-hover: …) and merge with Tailwind's ordering.
+ */
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+/* Centered container + fluid side gutters, at three widths. */
+@utility layout-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility layout-content {
+  width: 100%;
+  max-width: var(--container-content);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility layout-prose {
+  width: 100%;
+  max-width: var(--container-prose);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Break a child out of any container to the full viewport width. */
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Catalog grid: 2 columns on phones, 3 on tablets, 4 on desktop.
+   Tight column gaps, airy row gaps. */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-grid-x);
+  row-gap: var(--spacing-grid-y);
+
+  @variant md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @variant xl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Editorial two-up: stacked on phones, side by side from md. */
+@utility grid-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-grid-x);
+
+  @variant md {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Horizontal snap carousel. Item width shrinks as the viewport grows. */
+@utility scroller-x {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 72%;
+  gap: var(--spacing-grid-x);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--spacing-gutter);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  & > * {
+    scroll-snap-align: start;
+  }
+
+  @variant md {
+    grid-auto-columns: 38%;
+  }
+
+  @variant lg {
+    grid-auto-columns: 24%;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Imagery ───────────────────────────────────────────────────────── */
+
+/* Neutral well behind product shots; children fill it. Pair with aspect-*. */
+@utility media-well {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface);
+
+  & > :is(img, video, picture) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Bottom gradient so overlaid text on campaign imagery stays legible. */
+@utility scrim {
+  background-image: linear-gradient(to top, rgb(0 0 0 / 0.45), transparent 60%);
+}
+
+/* ── Typography ───────────────────────────────────────────────────── */
+
+/* Small uppercase kicker above headings, nav items, tags. */
+@utility eyebrow {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--tracking-caps);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+@utility price {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Links ─────────────────────────────────────────────────────────── */
+
+/* Inline text link: thin underline that fades out on hover. */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: currentColor;
+  transition: text-decoration-color var(--duration-base) var(--ease-luxe);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: transparent;
+    }
+  }
+}
+
+/* Navigation link: no underline at rest; one draws in on hover/current. */
+@utility link-reveal {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1px;
+  padding-bottom: 2px;
+  transition: background-size var(--duration-base) var(--ease-luxe);
+
+  &[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-size: 100% 1px;
+    }
+  }
+}
+
+/* Secondary link: muted until hovered. */
+@utility link-muted {
+  color: var(--color-muted);
+  transition: color var(--duration-fast) var(--ease-luxe);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────
+ * `btn` holds structure and reads colors/sizes from --btn-* variables, so
+ * variants and sizes only set variables and never fight over properties.
+ * Bare `btn` renders as primary.
+ *
+ *   <button class="btn">              primary (ink fill)
+ *   <button class="btn btn-secondary">outline
+ *   <button class="btn btn-inverse">  on dark imagery
+ *   <button class="btn btn-ghost">    text-only
+ *   <button class="btn btn-overlay">  icon on imagery
+ *   + btn-sm | btn-lg | btn-icon
+ */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: var(--btn-h, 3rem);
+  /* btn-icon zeroes padding regardless of which size utility sets --btn-px. */
+  padding-inline: var(--btn-icon-px, var(--btn-px, 2rem));
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius-control);
+  background-color: var(--btn-bg, var(--color-ink));
+  color: var(--btn-fg, var(--color-paper));
+  border-color: var(--btn-border, var(--btn-bg, var(--color-ink)));
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-luxe);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--btn-bg-hover, var(--color-ink-soft));
+      color: var(--btn-fg-hover, var(--btn-fg, var(--color-paper)));
+      border-color: var(--btn-border-hover, var(--btn-bg-hover, var(--color-ink-soft)));
+    }
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    background-color: var(--color-surface-strong);
+    border-color: var(--color-surface-strong);
+    color: var(--color-subtle);
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-primary {
+  --btn-bg: var(--color-ink);
+  --btn-fg: var(--color-paper);
+  --btn-bg-hover: var(--color-ink-soft);
+}
+
+@utility btn-secondary {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-ink);
+  --btn-border: var(--color-ink);
+  --btn-bg-hover: var(--color-ink);
+  --btn-fg-hover: var(--color-paper);
+  --btn-border-hover: var(--color-ink);
+}
+
+@utility btn-inverse {
+  --btn-bg: var(--color-paper);
+  --btn-fg: var(--color-ink);
+  --btn-border: var(--color-paper);
+  --btn-bg-hover: transparent;
+  --btn-fg-hover: var(--color-paper);
+  --btn-border-hover: var(--color-paper);
+}
+
+@utility btn-ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-ink);
+  --btn-border: transparent;
+  --btn-bg-hover: var(--color-surface);
+  --btn-border-hover: var(--color-surface);
+}
+
+/* Icon buttons floating on imagery (e.g. wishlist on product shots). */
+@utility btn-overlay {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-ink);
+  --btn-border: transparent;
+  --btn-bg-hover: var(--color-paper);
+  --btn-border-hover: var(--color-paper);
+}
+
+@utility btn-sm {
+  --btn-h: 2.5rem;
+  --btn-px: 1.25rem;
+}
+
+@utility btn-lg {
+  --btn-h: 3.5rem;
+  --btn-px: 2.75rem;
+}
+
+@utility btn-icon {
+  --btn-icon-px: 0;
+  aspect-ratio: 1;
+}
+
+/* ── Form fields ─────────────────────────────────────────────────────── */
+
+@utility field {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  transition: border-color var(--duration-fast) var(--ease-luxe);
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-line-strong);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  &:disabled {
+    background-color: var(--color-surface);
+    color: var(--color-subtle);
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,107 @@
+/*
+ * Design tokens. Everything in @theme becomes both a CSS variable and a
+ * Tailwind utility (e.g. --color-ink -> bg-ink / text-ink / border-ink).
+ *
+ * Principles: monochrome palette, imagery carries the color; square
+ * controls; restrained type weights; generous, fluid whitespace.
+ */
+
+/* Runtime-resolved values (next/font variables) must use `inline`. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Editorial headlines. Aliases the sans for now; swap for a display face later. */
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@theme {
+  /* ── Color ───────────────────────────────────────────────────────────
+   * Reset Tailwind's default palette so only brand tokens exist.
+   * (`transparent` and `current` remain available.) */
+  --color-*: initial;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-paper: #ffffff; /* page background */
+  --color-ink: #0d0d0d; /* primary text, primary buttons */
+  --color-ink-soft: #2e2e2e; /* hover state of ink surfaces */
+  --color-muted: #5f5f5f; /* secondary text: 6.5:1 on paper */
+  --color-subtle: #8c8c8c; /* placeholders, disabled: large/non-essential text only */
+
+  --color-surface: #f5f5f3; /* product image wells, panels */
+  --color-surface-strong: #ebebe8; /* pressed / disabled fills */
+
+  --color-line: #e3e3e3; /* default hairline */
+  --color-line-strong: #0d0d0d; /* emphasized rule, focused field */
+
+  --color-sale: #a4161a;
+  --color-error: #b3261e;
+  --color-success: #1f6f43;
+
+  /* ── Typography ──────────────────────────────────────────────────────
+   * Small UI text is uppercase + tracked; large text is regular weight with
+   * negative tracking. Sizes above `title` are fluid. */
+  --text-micro: 0.6875rem; /* 11px: badges, legal */
+  --text-micro--line-height: 1.4;
+  --text-micro--letter-spacing: 0.08em;
+
+  --text-label: 0.75rem; /* 12px: nav, buttons, eyebrows */
+  --text-label--line-height: 1.35;
+  --text-label--letter-spacing: 0.06em;
+
+  --text-caption: 0.8125rem; /* 13px: product names, prices, meta */
+  --text-caption--line-height: 1.45;
+
+  --text-body: 0.9375rem; /* 15px: default copy */
+  --text-body--line-height: 1.6;
+
+  --text-lead: 1.125rem; /* 18px: intro paragraphs */
+  --text-lead--line-height: 1.55;
+
+  --text-title: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.005em;
+
+  --text-heading: clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem);
+  --text-heading--line-height: 1.1;
+  --text-heading--letter-spacing: -0.015em;
+
+  --text-display: clamp(2.5rem, 1.6rem + 4vw, 6rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.03em;
+
+  --tracking-caps: 0.12em; /* uppercase labels and buttons */
+
+  /* ── Spacing (base 0.25rem scale is kept; these are semantic additions) */
+  --spacing-gutter: clamp(1rem, 0.5rem + 2vw, 2.5rem); /* page side padding */
+  --spacing-section: clamp(3.5rem, 2rem + 6vw, 8rem); /* between page sections */
+  --spacing-section-sm: clamp(2rem, 1.25rem + 3vw, 4rem);
+  --spacing-header: var(--header-h); /* h-header, top-header, pt-header */
+  --spacing-grid-x: clamp(0.25rem, 0.1rem + 0.5vw, 0.75rem); /* product grid columns */
+  --spacing-grid-y: clamp(2rem, 1.5rem + 2vw, 3.5rem); /* product grid rows */
+
+  /* ── Containers (max-w-*) ────────────────────────────────────────── */
+  --container-prose: 42rem; /* long-form copy, forms */
+  --container-content: 80rem; /* text-heavy pages, checkout */
+  --container-page: 120rem; /* catalog, edge-to-edge layouts */
+
+  /* ── Breakpoints: Tailwind defaults (40/48/64/80/96rem) plus one wide step */
+  --breakpoint-3xl: 120rem;
+
+  /* ── Shape: square by default ───────────────────────────────────── */
+  --radius-control: 0px;
+
+  /* ── Imagery aspect ratios ──────────────────────────────────────── */
+  --aspect-product: 4 / 5;
+  --aspect-portrait: 3 / 4;
+  --aspect-landscape: 3 / 2;
+  --aspect-hero: 16 / 9;
+  --aspect-banner: 21 / 9;
+
+  /* ── Motion: slow, decelerating ─────────────────────────────────── */
+  --ease-luxe: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 600ms;
+}
