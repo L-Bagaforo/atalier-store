@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { addToBag as addLinesToBag } from "@/lib/bag";
 import { ONE_SIZE, type SizeStock, stockStatus } from "@/lib/products";
 import { WishlistButton } from "../wishlist-button";
 import { StockIndicator } from "./stock-indicator";
 
 /**
- * Stock state, size selection and add-to-bag. The bag is not persisted yet:
- * adding only confirms the selection on the page.
+ * Stock state, size selection and add-to-bag.
  */
 export function PurchasePanel({
+  productSlug,
   productName,
   color,
   stock,
 }: {
+  productSlug: string;
   productName: string;
   color: string;
   /** Stock per size, in display order. */
@@ -24,6 +26,7 @@ export function PurchasePanel({
   const [selectedSize, setSelectedSize] = useState<string | null>(oneSize ? ONE_SIZE : null);
   const [needsSize, setNeedsSize] = useState(false);
   const [addedSize, setAddedSize] = useState<string | null>(null);
+  const [atLimit, setAtLimit] = useState(false);
   const errorId = useId();
 
   const total = stock.reduce((sum, entry) => sum + entry.stock, 0);
@@ -36,7 +39,11 @@ export function PurchasePanel({
       setNeedsSize(true);
       return;
     }
+    const added = addLinesToBag([
+      { slug: productSlug, size: selected.size, quantity: 1, max: selected.stock },
+    ]);
     setAddedSize(selected.size);
+    setAtLimit(added === 0);
   }
 
   return (
@@ -107,15 +114,22 @@ export function PurchasePanel({
               {addedSize ? "Added to bag" : "Add to bag"}
             </button>
           )}
-          <WishlistButton productName={productName} variant="outline" />
+          <WishlistButton productSlug={productSlug} productName={productName} variant="outline" />
         </div>
 
         <p role="status" className="min-h-[1.45em] text-caption text-muted">
-          {addedSize
-            ? `${productName}${oneSize ? "" : `, size ${addedSize}`} is in your bag.`
-            : soldOut
-              ? "This piece is currently unavailable online."
-              : null}
+          {addedSize ? (
+            <>
+              {atLimit
+                ? "Your bag already holds all we have of this piece in this size. "
+                : `${productName}${oneSize ? "" : `, size ${addedSize}`} is in your bag. `}
+              <Link href="/bag" className="link text-ink">
+                View bag
+              </Link>
+            </>
+          ) : soldOut ? (
+            "This piece is currently unavailable online."
+          ) : null}
         </p>
 
         {soldOut ? (

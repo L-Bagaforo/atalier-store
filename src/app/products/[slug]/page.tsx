@@ -89,6 +89,7 @@ async function ProductDetail({ params }: { params: Params }) {
 
             <div className="mt-6">
               <PurchasePanel
+                productSlug={product.slug}
                 productName={product.name}
                 color={product.color}
                 stock={product.stock}

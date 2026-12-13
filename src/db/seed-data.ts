@@ -34,6 +34,9 @@ export const seedCategories: SeedCategory[] = [
   { slug: "shoes", title: "Shoes" },
   { slug: "jewelry", title: "Jewelry" },
   { slug: "accessories", title: "Accessories" },
+  { slug: "women", title: "Women" },
+  { slug: "men", title: "Men" },
+  { slug: "unisex", title: "Unisex" },
 ];
 
 /** Primary view + centered close-up of the same photo. */
@@ -49,6 +52,323 @@ const shoeSizes = (from: number, stock: number[]) =>
 
 /** Newest first: the seed gives earlier entries a later `created_at`. */
 export const seedProducts: SeedProduct[] = [
+  // ── Women ──────────────────────────────────────────────────────────
+  {
+    slug: "check-wool-blazer",
+    sku: "AT-705112",
+    name: "Check wool blazer",
+    category: "women",
+    price: 1650,
+    color: "Grey check",
+    badge: "New",
+    images: gallery(
+      "1608234808654-2a8875faa7fd",
+      "Woman in an oversized grey check blazer over a white shirt",
+      "Close-up of the blazer's check weave and lapel",
+    ),
+    description:
+      "An oversized, double-breasted blazer in a soft Prince of Wales check. Cut long with relaxed shoulders, it works over a fine knit as easily as a crisp shirt.",
+    details: [
+      "Oversized fit; take your usual size",
+      "Double-breasted front",
+      "Flap pockets and a chest welt pocket",
+      "Half-lined in cupro",
+    ],
+    composition: "100% virgin wool; lining: 100% cupro",
+    care: "Dry clean only",
+    madeIn: "Italy",
+    stock: apparelSizes([2, 5, 6, 3, 1]),
+  },
+  {
+    slug: "corduroy-shirt-dress",
+    sku: "AT-705147",
+    name: "Corduroy shirt dress",
+    category: "women",
+    price: 980,
+    color: "Burgundy",
+    images: gallery(
+      "1585487000160-6ebcfceb0d03",
+      "Woman in a burgundy corduroy shirt dress with long sleeves",
+      "Close-up of the dress's fine corduroy wale and buttons",
+    ),
+    description:
+      "A midi shirt dress in fine-wale cotton corduroy, gathered from a buttoned yoke for an easy, swinging shape. Long sleeves and a deep burgundy make it a cold-weather staple.",
+    details: [
+      "Relaxed fit, midi length",
+      "Button-through front",
+      "Gathered skirt from a fitted yoke",
+      "Side seam pockets",
+    ],
+    composition: "100% cotton",
+    care: "Machine wash cold, inside out",
+    madeIn: "Portugal",
+    stock: apparelSizes([3, 4, 2, 0, 1]),
+  },
+  {
+    slug: "silk-maxi-dress",
+    sku: "AT-705180",
+    name: "Silk maxi dress",
+    category: "women",
+    price: 2100,
+    color: "Scarlet",
+    badge: "Limited",
+    images: gallery(
+      "1595777457583-95e059d581b8",
+      "Woman twirling in a flowing scarlet maxi dress outdoors",
+      "Close-up of the dress's fluid scarlet silk skirt",
+    ),
+    description:
+      "Yards of washed silk georgette fall from a fitted bodice into a full, floor-sweeping skirt. Made in a small run for the season, in a scarlet that catches the light as it moves.",
+    details: [
+      "Fitted bodice, full skirt",
+      "Floor length",
+      "Concealed side zip",
+      "Fully lined",
+    ],
+    composition: "100% silk; lining: 100% silk",
+    care: "Dry clean only",
+    madeIn: "Italy",
+    stock: apparelSizes([1, 2, 2, 1, 0]),
+  },
+
+  // ── Men ────────────────────────────────────────────────────────────
+  {
+    slug: "navy-wool-suit-jacket",
+    sku: "AT-706031",
+    name: "Navy wool suit jacket",
+    category: "men",
+    price: 2400,
+    color: "Navy",
+    badge: "New",
+    images: gallery(
+      "1507679799987-c73779587ccf",
+      "Man fastening a navy suit jacket over a white shirt and striped tie",
+      "Close-up of the suit jacket's buttons and lapel",
+    ),
+    description:
+      "Our house suit jacket in a fine Super 120s wool, half-canvassed for a clean chest and natural shoulder. A sharp navy that moves from the boardroom to dinner.",
+    details: [
+      "Tailored fit",
+      "Two-button closure, notch lapels",
+      "Half-canvas construction",
+      "Functioning cuff buttons",
+    ],
+    composition: "100% Super 120s wool; lining: 100% cupro",
+    care: "Dry clean only",
+    madeIn: "Italy",
+    stock: apparelSizes([1, 4, 6, 5, 2]),
+  },
+  {
+    slug: "cotton-oxford-shirt",
+    sku: "AT-706058",
+    name: "Cotton Oxford shirt",
+    category: "men",
+    price: 320,
+    color: "Pale blue",
+    images: gallery(
+      "1620012253295-c15cc3e65df4",
+      "Man in a pale blue Oxford shirt and tie with sunglasses",
+      "Close-up of the shirt's Oxford weave and collar",
+    ),
+    description:
+      "A crisp shirt in a two-ply Oxford cotton that softens with every wash. A classic point collar and slightly tapered body keep it neat under tailoring or on its own.",
+    details: [
+      "Slim fit",
+      "Point collar",
+      "Single-button barrel cuffs",
+      "Mother-of-pearl buttons",
+    ],
+    composition: "100% cotton",
+    care: "Machine wash at 30°C",
+    madeIn: "Portugal",
+    stock: apparelSizes([4, 8, 10, 6, 0]),
+  },
+  {
+    slug: "tapered-cotton-chinos",
+    sku: "AT-706094",
+    name: "Tapered cotton chinos",
+    category: "men",
+    price: 390,
+    color: "Khaki",
+    images: gallery(
+      "1473966968600-fa801b869a1a",
+      "Man in khaki chinos, a denim jacket and white sneakers",
+      "Close-up of the chinos' cotton twill",
+    ),
+    description:
+      "Everyday chinos in a garment-dyed cotton twill with a touch of stretch. Tapered from the knee to sit cleanly over a sneaker or a loafer.",
+    details: [
+      "Tapered fit, mid rise",
+      "Zip fly with button closure",
+      "Slant side pockets, welt back pockets",
+      "Garment-dyed for a soft hand",
+    ],
+    composition: "98% cotton, 2% elastane",
+    care: "Machine wash cold",
+    madeIn: "Portugal",
+    stock: apparelSizes([2, 6, 7, 4, 2]),
+  },
+
+  // ── Unisex ─────────────────────────────────────────────────────────
+  {
+    slug: "heavyweight-cotton-t-shirt",
+    sku: "AT-707010",
+    name: "Heavyweight cotton T-shirt",
+    category: "unisex",
+    price: 180,
+    color: "White",
+    images: gallery(
+      "1521572163474-6864f9cf17ab",
+      "Person wearing a plain white crew-neck T-shirt",
+      "Close-up of the T-shirt's dense cotton jersey",
+    ),
+    description:
+      "A boxy crew-neck in a dense 240 gsm cotton jersey that holds its shape. Cut to fit everyone, with a ribbed neckline that stays flat wash after wash.",
+    details: [
+      "Relaxed, boxy fit",
+      "Ribbed crew neck",
+      "Dropped shoulders",
+      "Pre-shrunk",
+    ],
+    composition: "100% organic cotton",
+    care: "Machine wash at 30°C",
+    madeIn: "Portugal",
+    stock: apparelSizes([10, 14, 16, 12, 8]),
+  },
+  {
+    slug: "denim-trucker-jacket",
+    sku: "AT-707042",
+    name: "Denim trucker jacket",
+    category: "unisex",
+    price: 680,
+    color: "Indigo",
+    badge: "New",
+    images: gallery(
+      "1611312449408-fcece27cdbb7",
+      "Indigo denim jacket with a brown corduroy collar on a hanger",
+      "Close-up of the jacket's corduroy collar and copper buttons",
+    ),
+    description:
+      "A rigid Japanese selvedge denim jacket with a corduroy collar and a warm blanket lining. It starts deep indigo and fades to fit the way you wear it.",
+    details: [
+      "Regular fit",
+      "Corduroy collar",
+      "Button-flap chest pockets",
+      "Blanket-lined body",
+    ],
+    composition: "100% cotton denim; lining: wool blend",
+    care: "Wash rarely, cold and inside out",
+    madeIn: "Japan",
+    stock: apparelSizes([1, 3, 4, 3, 2]),
+  },
+  {
+    slug: "straight-leg-selvedge-jeans",
+    sku: "AT-707075",
+    name: "Straight-leg selvedge jeans",
+    category: "unisex",
+    price: 420,
+    color: "Mid wash",
+    images: gallery(
+      "1542272604-787c3835535d",
+      "Folded pairs of blue jeans stacked on a dark surface",
+      "Close-up of the jeans' denim and leather patch",
+    ),
+    description:
+      "Five-pocket jeans in 13.5 oz selvedge denim with a straight leg and a mid rise. Washed once for comfort from the first wear, with plenty of fading still to come.",
+    details: [
+      "Straight leg, mid rise",
+      "Button fly",
+      "Selvedge outseam",
+      "Leather back patch",
+    ],
+    composition: "100% cotton denim",
+    care: "Wash rarely, cold and inside out",
+    madeIn: "Japan",
+    stock: apparelSizes([0, 4, 6, 5, 3]),
+  },
+
+  // ── Accessories ────────────────────────────────────────────────────
+  {
+    slug: "leather-bifold-wallet",
+    sku: "AT-704315",
+    name: "Leather bifold wallet",
+    category: "accessories",
+    price: 390,
+    color: "Cognac",
+    images: gallery(
+      "1627123424574-724758594e93",
+      "Cognac leather bifold wallet against a dark background",
+      "Close-up of the wallet's grained leather and stitching",
+    ),
+    description:
+      "A slim bifold in vegetable-tanned leather that darkens to a rich patina. Six card slots and a full-length note compartment, without the bulk.",
+    details: [
+      "Six card slots",
+      "Full-length note compartment",
+      "Hand-painted edges",
+      "11 × 9 cm closed",
+    ],
+    composition: "Vegetable-tanned calf leather",
+    care: "Condition occasionally with leather balm",
+    madeIn: "Italy",
+    stock: [{ size: ONE_SIZE, quantity: 9 }],
+  },
+  {
+    slug: "smooth-leather-belt",
+    sku: "AT-704342",
+    name: "Smooth leather belt",
+    category: "accessories",
+    price: 340,
+    color: "Tan",
+    images: gallery(
+      "1624222247344-550fb60583dc",
+      "Tan leather belt with a silver buckle, close up",
+      "Close-up of the belt's leather and buckle",
+    ),
+    description:
+      "A 3.5 cm belt cut from a single piece of full-grain leather, with a brushed silver-tone buckle. Sized in centimetres to your waist measurement.",
+    details: [
+      "3.5 cm width",
+      "Full-grain leather",
+      "Brushed silver-tone buckle",
+      "Five adjustment holes",
+    ],
+    composition: "Full-grain calf leather, brass buckle",
+    care: "Wipe clean; condition occasionally",
+    madeIn: "Spain",
+    stock: ["80 cm", "85 cm", "90 cm", "95 cm", "100 cm"].map((size, index) => ({
+      size,
+      quantity: [2, 5, 6, 3, 0][index],
+    })),
+  },
+  {
+    slug: "ribbed-wool-beanie",
+    sku: "AT-704368",
+    name: "Ribbed wool beanie",
+    category: "accessories",
+    price: 190,
+    color: "Rose",
+    badge: "New",
+    images: gallery(
+      "1576871337632-b9aef4c17ab9",
+      "Ribbed knit beanies in rose, brown, green and yellow on a stone surface",
+      "Close-up of the beanie's ribbed knit",
+    ),
+    description:
+      "A deep-cuffed beanie knitted in a soft merino rib. Warm without weight, and generous enough to wear slouched or turned up.",
+    details: [
+      "Deep turn-up cuff",
+      "Fine 2×2 rib",
+      "Woven label",
+      "One size fits most",
+    ],
+    composition: "100% merino wool",
+    care: "Hand wash cold, dry flat",
+    madeIn: "Scotland",
+    stock: [{ size: ONE_SIZE, quantity: 3 }],
+  },
+
+  // ── Original catalog ───────────────────────────────────────────────
   {
     slug: "satin-bomber-jacket",
     sku: "AT-701245",

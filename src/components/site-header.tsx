@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { primaryNav } from "@/lib/catalog";
-import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "./icons";
+import { AccountLink } from "./account-link";
+import { BagLink } from "./bag-link";
+import { HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 
@@ -44,15 +46,13 @@ export function SiteHeader() {
             <Link href="/search" aria-label="Search" className={`${iconButton} hidden lg:inline-flex`}>
               <SearchIcon />
             </Link>
-            <Link href="/account" aria-label="Account" className={`${iconButton} hidden sm:inline-flex`}>
+            <AccountLink aria-label="Account" className={`${iconButton} hidden sm:inline-flex`}>
               <UserIcon />
-            </Link>
+            </AccountLink>
             <Link href="/wishlist" aria-label="Wishlist" className={`${iconButton} hidden sm:inline-flex`}>
               <HeartIcon />
             </Link>
-            <Link href="/bag" aria-label="Shopping bag, 0 items" className={`${iconButton} relative`}>
-              <BagIcon />
-            </Link>
+            <BagLink className={iconButton} />
           </div>
         </div>
       </header>

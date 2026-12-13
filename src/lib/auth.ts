@@ -12,7 +12,8 @@ export const auth = betterAuth({
     provider: "pg",
     schema,
   }),
-  // Sign-in methods (email/password, social providers, etc.) are configured here later.
+  // No email sender is configured yet, so addresses are not verified.
+  emailAndPassword: { enabled: true },
   // nextCookies must stay last so cookies set in server actions are applied.
   plugins: [nextCookies()],
 });

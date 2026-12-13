@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { categories, products, productStock } from "@/db/schema";
@@ -110,6 +110,91 @@ export async function getRelatedProducts(
     limit,
   });
   return rows.map(toProduct);
+}
+
+/** A category and its products, newest first; null if the category doesn't exist. */
+export async function getCategoryWithProducts(
+  slug: string,
+): Promise<{ category: Category; products: Product[] } | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG, `category:${slug}`);
+
+  const category = await db.query.categories.findFirst({ where: eq(categories.slug, slug) });
+  if (!category) return null;
+
+  const rows = await db.query.products.findMany({
+    where: eq(products.categoryId, category.id),
+    with: productWith,
+    orderBy: [desc(products.createdAt), asc(products.id)],
+  });
+  return { category: toCategory(category), products: rows.map(toProduct) };
+}
+
+/** Products for the given slugs, in the order given; unknown slugs are skipped. */
+export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG, ...slugs.map((slug) => `product:${slug}`));
+
+  if (slugs.length === 0) return [];
+  const rows = await db.query.products.findMany({
+    where: inArray(products.slug, slugs),
+    with: productWith,
+  });
+  const bySlug = new Map(rows.map((row) => [row.slug, toProduct(row)]));
+  return slugs.flatMap((slug) => bySlug.get(slug) ?? []);
+}
+
+/**
+ * Suggestions for a wishlist: in-stock products not already saved, from the
+ * saved products' categories first, then the rest of the catalog, newest first.
+ */
+export async function getWishlistSuggestions(
+  excludeSlugs: string[],
+  categorySlugs: string[],
+  limit = 8,
+): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+
+  // Relational queries rewrite every column reference to the root table's
+  // alias, so subquery tables use plain aliased identifiers.
+  const inStock = sql`exists (
+    select 1 from product_stock ps where ps.product_id = ${products.id} and ps.quantity > 0
+  )`;
+  const savedCategoryFirst =
+    categorySlugs.length > 0
+      ? sql`case when ${products.categoryId} in (
+          select c.id from categories c where c.slug in (${sql.join(
+            categorySlugs.map((slug) => sql`${slug}`),
+            sql`, `,
+          )})
+        ) then 0 else 1 end`
+      : undefined;
+
+  const rows = await db.query.products.findMany({
+    where: excludeSlugs.length > 0 ? and(notInArray(products.slug, excludeSlugs), inStock) : inStock,
+    with: productWith,
+    orderBy: [
+      ...(savedCategoryFirst ? [savedCategoryFirst] : []),
+      desc(products.createdAt),
+      asc(products.id),
+    ],
+    limit,
+  });
+  return rows.map(toProduct);
+}
+
+/** Every category slug, for generateStaticParams. */
+export async function getCategorySlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+
+  const rows = await db.select({ slug: categories.slug }).from(categories).orderBy(asc(categories.id));
+  return rows.map((row) => row.slug);
 }
 
 /** Every product slug, for generateStaticParams. */

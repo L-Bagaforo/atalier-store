@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRef } from "react";
 import type { NavLink } from "@/lib/catalog";
+import { AccountLink } from "./account-link";
 import { CloseIcon, MenuIcon } from "./icons";
 
 const secondaryLinks: NavLink[] = [
-  { label: "My account", href: "/account" },
   { label: "Wishlist", href: "/wishlist" },
   { label: "Book an appointment", href: "/appointments" },
   { label: "Contact us", href: "/contact" },
@@ -63,6 +63,11 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
             </ul>
 
             <ul className="mt-10 flex flex-col gap-3 border-t pt-8">
+              <li>
+                <AccountLink onClick={close} className="link-muted text-caption">
+                  My account
+                </AccountLink>
+              </li>
               {secondaryLinks.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} onClick={close} className="link-muted text-caption">

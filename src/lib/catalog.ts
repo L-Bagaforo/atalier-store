@@ -16,8 +16,8 @@ export type NavLink = { label: string; href: string };
 
 export const primaryNav: NavLink[] = [
   { label: "New In", href: "/new-in" },
-  { label: "Women", href: "/women" },
-  { label: "Men", href: "/men" },
+  { label: "Women", href: "/categories/women" },
+  { label: "Men", href: "/categories/men" },
   { label: "Handbags", href: "/categories/handbags" },
   { label: "Jewelry", href: "/categories/jewelry" },
 ];
@@ -27,7 +27,7 @@ export const hero = {
   title: "The Quiet Hour",
   body: "Soft tailoring, washed linen and sunlit neutrals, cut for long days and unhurried evenings.",
   primary: { label: "Discover the collection", href: "/collections/spring-summer-2027" },
-  secondary: { label: "Shop women", href: "/women" },
+  secondary: { label: "Shop women", href: "/categories/women" },
   image: unsplash(
     "1617019114583-affb34d1b3cd",
     "Woman in a white belted shirt dress and dark sunglasses against a sunlit stone wall",
@@ -39,7 +39,7 @@ export const featuredCollections: Collection[] = [
     slug: "women",
     eyebrow: "Women",
     title: "Tailored outerwear",
-    href: "/women",
+    href: "/categories/women",
     image: unsplash(
       "1539533018447-63fcce2678e3",
       "Woman in a camel belted trench coat walking down stone steps",
@@ -49,7 +49,7 @@ export const featuredCollections: Collection[] = [
     slug: "men",
     eyebrow: "Men",
     title: "The modern suit",
-    href: "/men",
+    href: "/categories/men",
     image: unsplash(
       "1617137968427-85924c800a22",
       "Man in a navy suit and white shirt walking past a glass facade",

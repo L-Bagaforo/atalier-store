@@ -3,7 +3,16 @@ import Link from "next/link";
 import { formatPrice, type Product, stockStatus, totalStock } from "@/lib/products";
 import { WishlistButton } from "./wishlist-button";
 
-export function ProductCard({ product, sizes }: { product: Product; sizes: string }) {
+export function ProductCard({
+  product,
+  sizes,
+  preload = false,
+}: {
+  product: Product;
+  sizes: string;
+  /** Set for cards visible on first paint (the page's largest image). */
+  preload?: boolean;
+}) {
   const [image] = product.images;
   const soldOut = stockStatus(totalStock(product)) === "out_of_stock";
   const label = soldOut ? "Sold out" : product.badge;
@@ -17,6 +26,7 @@ export function ProductCard({ product, sizes }: { product: Product; sizes: strin
             alt={image.alt}
             fill
             sizes={sizes}
+            preload={preload}
             className={`transition-transform duration-(--duration-slow) ease-luxe group-hover:scale-[1.03] ${soldOut ? "opacity-60" : ""}`}
           />
         </div>
@@ -28,7 +38,11 @@ export function ProductCard({ product, sizes }: { product: Product; sizes: strin
         </div>
       </Link>
 
-      <WishlistButton productName={product.name} className="absolute top-1.5 right-1.5" />
+      <WishlistButton
+        productSlug={product.slug}
+        productName={product.name}
+        className="absolute top-1.5 right-1.5"
+      />
     </article>
   );
 }
