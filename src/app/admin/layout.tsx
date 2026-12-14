@@ -10,11 +10,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Sections still to build are listed without links. */
 const nav = [
   { label: "Dashboard", href: "/admin" },
-  { label: "Products", href: null },
-  { label: "Categories", href: null },
+  { label: "Products", href: "/admin/products" },
+  { label: "Categories", href: "/admin/categories" },
 ] as const;
 
 /**
@@ -43,15 +42,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <ul className="flex gap-6 lg:flex-col lg:gap-4">
             {nav.map((item) => (
               <li key={item.label}>
-                {item.href ? (
-                  <Link href={item.href} className="link-reveal eyebrow">
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span className="eyebrow text-subtle">
-                    {item.label} <span className="sr-only">(coming soon)</span>
-                  </span>
-                )}
+                <Link href={item.href} className="link-reveal eyebrow">
+                  {item.label}
+                </Link>
               </li>
             ))}
           </ul>

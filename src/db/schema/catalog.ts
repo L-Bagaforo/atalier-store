@@ -4,11 +4,13 @@ import {
   index,
   integer,
   jsonb,
+  pgEnum,
   pgTable,
   text,
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 
 /** `{ src, alt }` image entry stored in `products.images`. Mirrors `ImageAsset` in src/lib/images.ts. */
 export type ProductImage = { src: string; alt: string };
@@ -21,12 +23,22 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
+/**
+ * Storefront visibility of a product or category. Only `active` rows (in an
+ * `active` category) appear on the storefront; `draft` is work in progress and
+ * `archived` is retired. Nothing is hard-deleted, so old links and saved bags
+ * keep resolving.
+ */
+export const catalogStatus = pgEnum("catalog_status", ["draft", "active", "archived"]);
+export type CatalogStatus = (typeof catalogStatus.enumValues)[number];
+
 export const categories = pgTable("categories", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
   /** Display order in navigation and category listings. */
   sortOrder: integer("sort_order").notNull().default(0),
+  status: catalogStatus("status").notNull().default("active"),
   ...timestamps,
 });
 
@@ -53,11 +65,13 @@ export const products = pgTable(
     madeIn: text("made_in").notNull(),
     /** Optional merchandising label, e.g. "New" or "Limited". */
     badge: text("badge"),
+    status: catalogStatus("status").notNull().default("active"),
     ...timestamps,
   },
   (table) => [
     index("products_category_id_idx").on(table.categoryId),
     index("products_created_at_idx").on(table.createdAt),
+    index("products_status_created_at_idx").on(table.status, table.createdAt),
     check("products_price_cents_non_negative", sql`${table.priceCents} >= 0`),
     check("products_has_image", sql`jsonb_array_length(${table.images}) >= 1`),
   ],
@@ -85,6 +99,38 @@ export const productStock = pgTable(
     unique("product_stock_product_id_size_unique").on(table.productId, table.size),
     check("product_stock_quantity_non_negative", sql`${table.quantity} >= 0`),
   ],
+);
+
+export const stockAdjustmentReason = pgEnum("stock_adjustment_reason", [
+  "restock",
+  "correction",
+  "damage",
+  "return",
+  "new_size",
+]);
+export type StockAdjustmentReason = (typeof stockAdjustmentReason.enumValues)[number];
+
+/**
+ * Audit log of stock changes made in the admin. Each row is written in the same
+ * statement as the change it records. Product and size are kept as a snapshot
+ * so history survives a size being removed.
+ */
+export const stockAdjustments = pgTable(
+  "stock_adjustments",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    size: text("size").notNull(),
+    delta: integer("delta").notNull(),
+    quantityAfter: integer("quantity_after").notNull(),
+    reason: stockAdjustmentReason("reason").notNull(),
+    note: text("note"),
+    actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index("stock_adjustments_product_id_created_at_idx").on(table.productId, table.createdAt)],
 );
 
 export const categoriesRelations = relations(categories, ({ many }) => ({

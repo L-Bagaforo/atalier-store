@@ -8,12 +8,24 @@ import type { ImageAsset } from "@/lib/images";
 import { type Category, categoryHref, type Product } from "@/lib/products";
 
 /**
- * Cached catalog reads. Everything is tagged "catalog" so a future admin or
- * order flow can call revalidateTag("catalog") (or "product:<slug>") after a
- * write. Until then, edits made directly in the database show up within the
- * "minutes" lifetime.
+ * Cached storefront reads. Everything is tagged "catalog"; admin writes call
+ * updateTag("catalog") (see src/lib/admin-cache.ts). Edits made directly in the
+ * database show up within the "minutes" lifetime.
+ *
+ * Only live products (status `active`, in an `active` category) are listed.
+ * Every query here must apply `isLive` / `isActiveCategory`, except
+ * getProductsBySlugs, which keeps resolving saved bag and wishlist slugs.
  */
 const CATALOG_TAG = "catalog";
+
+const isActiveCategory = eq(categories.status, "active");
+
+// Relational queries rewrite column references to the root table's alias, so
+// the subquery uses a plain aliased identifier.
+const isLive = and(
+  eq(products.status, "active"),
+  sql`exists (select 1 from categories c where c.id = ${products.categoryId} and c.status = 'active')`,
+);
 
 type ProductRow = typeof products.$inferSelect & {
   category: typeof categories.$inferSelect;
@@ -58,6 +70,7 @@ export async function getCategories(): Promise<Category[]> {
   cacheTag(CATALOG_TAG);
 
   const rows = await db.query.categories.findMany({
+    where: isActiveCategory,
     orderBy: [asc(categories.sortOrder), asc(categories.title)],
   });
   return rows.map(toCategory);
@@ -70,6 +83,7 @@ export async function getNewArrivals(limit = 8): Promise<Product[]> {
   cacheTag(CATALOG_TAG);
 
   const rows = await db.query.products.findMany({
+    where: isLive,
     with: productWith,
     orderBy: [desc(products.createdAt), asc(products.id)],
     limit,
@@ -83,7 +97,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   cacheTag(CATALOG_TAG, `product:${slug}`);
 
   const row = await db.query.products.findFirst({
-    where: eq(products.slug, slug),
+    where: and(eq(products.slug, slug), isLive),
     with: productWith,
   });
   return row ? toProduct(row) : null;
@@ -104,7 +118,7 @@ export async function getRelatedProducts(
   ) then 0 else 1 end`;
 
   const rows = await db.query.products.findMany({
-    where: ne(products.slug, slug),
+    where: and(ne(products.slug, slug), isLive),
     with: productWith,
     orderBy: [sameCategoryFirst, desc(products.createdAt), asc(products.id)],
     limit,
@@ -120,18 +134,24 @@ export async function getCategoryWithProducts(
   cacheLife("minutes");
   cacheTag(CATALOG_TAG, `category:${slug}`);
 
-  const category = await db.query.categories.findFirst({ where: eq(categories.slug, slug) });
+  const category = await db.query.categories.findFirst({
+    where: and(eq(categories.slug, slug), isActiveCategory),
+  });
   if (!category) return null;
 
   const rows = await db.query.products.findMany({
-    where: eq(products.categoryId, category.id),
+    where: and(eq(products.categoryId, category.id), eq(products.status, "active")),
     with: productWith,
     orderBy: [desc(products.createdAt), asc(products.id)],
   });
   return { category: toCategory(category), products: rows.map(toProduct) };
 }
 
-/** Products for the given slugs, in the order given; unknown slugs are skipped. */
+/**
+ * Products for the given slugs, in the order given; unknown slugs are skipped.
+ * Used for saved bags and wishlists, so products that are no longer live are
+ * still returned, with no stock, and show as sold out instead of vanishing.
+ */
 export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
@@ -142,7 +162,13 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
     where: inArray(products.slug, slugs),
     with: productWith,
   });
-  const bySlug = new Map(rows.map((row) => [row.slug, toProduct(row)]));
+  const bySlug = new Map(
+    rows.map((row) => {
+      const product = toProduct(row);
+      const live = row.status === "active" && row.category.status === "active";
+      return [row.slug, live ? product : { ...product, stock: product.stock.map((e) => ({ ...e, stock: 0 })) }];
+    }),
+  );
   return slugs.flatMap((slug) => bySlug.get(slug) ?? []);
 }
 
@@ -175,7 +201,7 @@ export async function getWishlistSuggestions(
       : undefined;
 
   const rows = await db.query.products.findMany({
-    where: excludeSlugs.length > 0 ? and(notInArray(products.slug, excludeSlugs), inStock) : inStock,
+    where: and(isLive, inStock, excludeSlugs.length > 0 ? notInArray(products.slug, excludeSlugs) : undefined),
     with: productWith,
     orderBy: [
       ...(savedCategoryFirst ? [savedCategoryFirst] : []),
@@ -187,22 +213,31 @@ export async function getWishlistSuggestions(
   return rows.map(toProduct);
 }
 
-/** Every category slug, for generateStaticParams. */
+/** Every live category slug, for generateStaticParams. */
 export async function getCategorySlugs(): Promise<string[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOG_TAG);
 
-  const rows = await db.select({ slug: categories.slug }).from(categories).orderBy(asc(categories.id));
+  const rows = await db
+    .select({ slug: categories.slug })
+    .from(categories)
+    .where(isActiveCategory)
+    .orderBy(asc(categories.id));
   return rows.map((row) => row.slug);
 }
 
-/** Every product slug, for generateStaticParams. */
+/** Every live product slug, for generateStaticParams. */
 export async function getProductSlugs(): Promise<string[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOG_TAG);
 
-  const rows = await db.select({ slug: products.slug }).from(products).orderBy(asc(products.id));
+  const rows = await db
+    .select({ slug: products.slug })
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .where(and(eq(products.status, "active"), isActiveCategory))
+    .orderBy(asc(products.id));
   return rows.map((row) => row.slug);
 }
