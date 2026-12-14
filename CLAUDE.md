@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack) + React 19 + TypeScript (strict) + Tailwind CSS v4 + Better Auth + Drizzle ORM on Neon Postgres. The storefront UI (homepage, product pages) reads its catalog (categories, products, per-size stock) from Postgres. Auth is wired up but has no tables or sign-in methods yet; there are no carts, orders or payments.
+Next.js 16 (App Router, Turbopack) + React 19 + TypeScript (strict) + Tailwind CSS v4 + Better Auth + Drizzle ORM on Neon Postgres. The storefront UI (homepage, product pages) reads its catalog (categories, products, per-size stock) from Postgres. Customers can sign up, sign in and out with email and password (unverified); the bag and wishlist live in cookies. Admins (Better Auth admin plugin role) get a protected `/admin` area. There are no orders or payments.
 
 **Next.js 16 differs from older versions.** Before writing Next.js code, read the relevant guide in `node_modules/next/dist/docs/` (`app/`, `architecture/`, `index.md`, `llms.txt`). Notable in `next.config.ts`: `cacheComponents: true` and `partialPrefetching: true` are enabled, which change how data fetching, caching and dynamic rendering work. Layouts/pages use the global typed helpers (e.g. `LayoutProps<"/">`, `PageProps<...>`) rather than hand-written prop types.
 
@@ -24,6 +24,7 @@ npm run db:migrate     # apply migrations
 npm run db:push        # push schema directly (prototyping only)
 npm run db:studio      # Drizzle Studio
 npm run db:seed        # upsert the sample catalog from src/db/seed-data.ts (idempotent)
+npm run admin:grant -- <email>  # give an existing account the admin role
 ```
 
 There is no test framework configured yet.
@@ -38,5 +39,7 @@ Environment: copy `.env.example` to `.env.local` and set `DATABASE_URL` (Neon po
 - **Catalog reads (`src/db/queries/catalog.ts`):** server-only `"use cache"` functions (`cacheLife("minutes")`, tagged `"catalog"` and `product:<slug>`) that map rows to the `Product` type in `src/lib/products.ts`. That file holds only types and pure helpers because client components import it; never import `@/db` there. Editorial content (hero, nav, collections, category tile photos) stays in `src/lib/catalog.ts`. `generateStaticParams` for `/products/[slug]` reads the database, so `next build` needs `DATABASE_URL` and a seeded database (Cache Components requires at least one param).
 - **Seeding:** `src/db/seed.ts` runs under tsx outside Next.js, so it creates its own Neon client and uses relative imports (not `@/db`, which is `server-only`).
 - **Auth:** `src/lib/auth.ts` is the server-only Better Auth instance using the Drizzle adapter (`provider: "pg"`) over the same schema barrel. Sign-in methods/providers get added here. `nextCookies()` must remain the **last** plugin so cookies set in server actions are applied. `Session` type is inferred from `auth.$Infer.Session`. The catch-all route `src/app/api/auth/[...all]/route.ts` exposes it via `toNextJsHandler`. Client-side code uses `authClient` from `src/lib/auth-client.ts` (base URL from `NEXT_PUBLIC_APP_URL`).
-- **Adding auth tables workflow:** configure `src/lib/auth.ts` → `npm run auth:generate` → add `export * from "./auth";` to `src/db/schema/index.ts` → `npm run db:generate` + `npm run db:migrate`.
+- **Adding auth tables workflow:** configure `src/lib/auth.ts` → `npm run auth:generate` → add `export * from "./auth";` to `src/db/schema/index.ts` → `npm run db:generate` + `npm run db:migrate`. The CLI can't load the config while `src/lib/auth.ts` or `src/db/index.ts` import `server-only`; for small changes, add the columns the plugin's `schema.mjs` declares to `src/db/schema/auth.ts` by hand instead.
+- **Routes:** storefront pages live in the `src/app/(store)` route group, whose layout draws the site header and footer; the root layout only holds `<html>`, fonts and global CSS. The root `not-found.tsx` draws the storefront chrome itself.
+- **Admin:** the `admin()` plugin adds `user.role`/`user.banned`; roles are granted only by `npm run admin:grant` (never by email at sign-up, since addresses are unverified). `requireAdmin()` in `src/lib/admin.ts` redirects signed-out visitors to sign-in and 404s non-admins. **Every admin page (inside its own `<Suspense>`), server action and route handler must call it.** A check in `src/app/admin/layout.tsx` would not protect them: Next.js renders a page separately from its layout and sends it in the RSC payload regardless, and server actions are public endpoints. Sign-out is the `signOut` server action in `src/lib/auth-actions.ts`.
 - **Styling:** Tailwind v4 via the `@tailwindcss/turbopack` loader configured in `next.config.ts` (no `tailwind.config` / PostCSS config). Theme tokens are defined with `@theme inline` in `src/app/globals.css`; Geist fonts are exposed as CSS variables from `src/app/layout.tsx`.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signOut } from "@/lib/auth-actions";
 
 function nextLabel(next: string) {
   return next === "/bag" || next.startsWith("/bag?") ? "Return to your bag" : "Continue";
@@ -44,6 +45,11 @@ export function SignedInPanel({
           </>
         )}
       </div>
+      <form action={signOut}>
+        <button type="submit" className="link-muted text-caption">
+          Sign out
+        </button>
+      </form>
     </div>
   );
 }

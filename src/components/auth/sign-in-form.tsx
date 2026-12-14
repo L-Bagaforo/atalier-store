@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { signIn } from "@/app/sign-in/actions";
+import { signIn } from "@/app/(store)/sign-in/actions";
 import { AuthSwitch } from "./auth-page";
 import { FormAlert, FormField, PasswordToggle } from "./form-field";
 import { SignedInPanel } from "./signed-in-panel";

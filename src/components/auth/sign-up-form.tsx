@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { signUp } from "@/app/sign-up/actions";
+import { signUp } from "@/app/(store)/sign-up/actions";
 import { AuthSwitch } from "./auth-page";
 import { FormAlert, FormField, PasswordToggle } from "./form-field";
 import { WelcomeRedirect } from "./welcome-redirect";
