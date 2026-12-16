@@ -3,9 +3,10 @@ import { primaryNav } from "@/lib/catalog";
 import { AccountLink } from "./account-link";
 import { WelcomeBanner } from "./auth/welcome-banner";
 import { BagLink } from "./bag-link";
-import { HeartIcon, SearchIcon, UserIcon } from "./icons";
+import { HeartIcon, UserIcon } from "./icons";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
+import { SearchDialog, SearchTrigger } from "./search/header-search";
 
 const iconButton = "btn btn-ghost btn-icon btn-sm";
 
@@ -23,9 +24,7 @@ export function SiteHeader() {
           {/* Left: drawer + search on small screens, primary nav on large */}
           <div className="flex items-center">
             <MobileMenu links={primaryNav} />
-            <Link href="/search" aria-label="Search" className={`${iconButton} lg:hidden`}>
-              <SearchIcon />
-            </Link>
+            <SearchTrigger className={`${iconButton} lg:hidden`} />
 
             <nav aria-label="Main" className="hidden lg:block">
               <ul className="flex items-center gap-5 xl:gap-7">
@@ -44,9 +43,7 @@ export function SiteHeader() {
 
           {/* Right: utilities */}
           <div className="-mr-2.5 flex items-center justify-end">
-            <Link href="/search" aria-label="Search" className={`${iconButton} hidden lg:inline-flex`}>
-              <SearchIcon />
-            </Link>
+            <SearchTrigger className={`${iconButton} hidden lg:inline-flex`} />
             <AccountLink aria-label="Account" className={`${iconButton} hidden sm:inline-flex`}>
               <UserIcon />
             </AccountLink>
@@ -58,6 +55,7 @@ export function SiteHeader() {
         </div>
         <WelcomeBanner />
       </header>
+      <SearchDialog />
     </>
   );
 }

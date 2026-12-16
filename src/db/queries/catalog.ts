@@ -15,6 +15,7 @@ import { type Category, categoryHref, type Product } from "@/lib/products";
  * Only live products (status `active`, in an `active` category) are listed.
  * Every query here must apply `isLive` / `isActiveCategory`, except
  * getProductsBySlugs, which keeps resolving saved bag and wishlist slugs.
+ * Search takes terms already cleaned by parseSearchQuery (src/lib/search.ts).
  */
 const CATALOG_TAG = "catalog";
 
@@ -211,6 +212,69 @@ export async function getWishlistSuggestions(
     limit,
   });
   return rows.map(toProduct);
+}
+
+// ── Search ──────────────────────────────────────────────────────────────
+
+/**
+ * Case-insensitive regex (for `~*`) matching a word that starts with `term`:
+ * "leat" finds "Leather" and "men" finds "Men" but not "Women". `\m` is
+ * Postgres's start-of-word marker; every non-alphanumeric character is
+ * escaped, so the term is always literal.
+ */
+function wordStartPattern(term: string): string {
+  return `\\m${term.replace(/[^\p{L}\p{N}]/gu, "\\$&")}`;
+}
+
+/**
+ * Live products where every term (from parseSearchQuery) starts a word of
+ * their name, color, SKU or category title. Products with stock come first, then names
+ * that start with the query, then names that contain it, newest first.
+ */
+export async function searchProducts(terms: string[], limit: number): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+
+  if (terms.length === 0) return [];
+
+  // Subqueries use plain aliased identifiers (see isLive).
+  const haystack = sql`concat_ws(' ', ${products.name}, ${products.color}, ${products.sku},
+    (select c.title from categories c where c.id = ${products.categoryId}))`;
+  const matchesEveryTerm = and(...terms.map((term) => sql`${haystack} ~* ${wordStartPattern(term)}`));
+
+  const phrase = terms.join(" ").replace(/[\\%_]/g, "\\$&");
+  const inStockFirst = sql`case when exists (
+    select 1 from product_stock ps where ps.product_id = ${products.id} and ps.quantity > 0
+  ) then 0 else 1 end`;
+  const nameRank = sql`case
+    when ${products.name} ilike ${`${phrase}%`} then 0
+    when ${products.name} ilike ${`%${phrase}%`} then 1
+    else 2 end`;
+
+  const rows = await db.query.products.findMany({
+    where: and(isLive, matchesEveryTerm),
+    with: productWith,
+    orderBy: [inStockFirst, nameRank, desc(products.createdAt), asc(products.id)],
+    limit,
+  });
+  return rows.map(toProduct);
+}
+
+/** Active categories where every term starts a word of the title. */
+export async function searchCategories(terms: string[], limit: number): Promise<Category[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+
+  if (terms.length === 0) return [];
+
+  const rows = await db.query.categories.findMany({
+    where: and(isActiveCategory, ...terms.map((term) => sql`${categories.title} ~* ${wordStartPattern(term)}`)),
+    orderBy: [asc(categories.sortOrder), asc(categories.title)],
+    limit,
+  });
+  return rows.map(toCategory);
 }
 
 /** Every live category slug, for generateStaticParams. */

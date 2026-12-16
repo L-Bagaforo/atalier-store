@@ -22,6 +22,12 @@ export const primaryNav: NavLink[] = [
   { label: "Jewelry", href: "/categories/jewelry" },
 ];
 
+/**
+ * Suggested searches shown in the empty search box and on /search, chosen by
+ * the merchandising team. Each should match at least one live product.
+ */
+export const popularSearches: string[] = ["Leather", "Silk", "Wool", "Denim", "Jacket"];
+
 export const hero = {
   eyebrow: "Spring–Summer 2027",
   title: "The Quiet Hour",
