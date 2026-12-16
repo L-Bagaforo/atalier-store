@@ -21,12 +21,17 @@ export function isCatalogStatus(value: unknown): value is CatalogStatus {
 export const ADJUSTMENT_REASONS = ["restock", "correction", "damage", "return"] as const;
 export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
 
-export const REASON_LABELS: Record<AdjustmentReason | "new_size", string> = {
+export const REASON_LABELS: Record<
+  AdjustmentReason | "new_size" | "checkout_hold" | "checkout_release",
+  string
+> = {
   restock: "Restock",
   correction: "Count correction",
   damage: "Damaged",
   return: "Customer return",
   new_size: "Size added",
+  checkout_hold: "Held for checkout",
+  checkout_release: "Checkout ended, returned",
 };
 
 /** Stock filter on the product list. */

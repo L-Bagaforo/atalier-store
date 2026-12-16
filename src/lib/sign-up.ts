@@ -27,8 +27,7 @@ export type SignInState =
       fieldErrors: Partial<Record<SignInField, string>>;
       /** Echoed back so the form keeps the email (never the password). */
       values: { email: string };
-    }
-  | { status: "success"; name: string; next: string | null };
+    };
 
 /**
  * Where to send the customer after signing up or in, from a `?next=` value. Only

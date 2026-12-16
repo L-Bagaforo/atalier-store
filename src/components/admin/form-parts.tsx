@@ -76,18 +76,20 @@ export function SubmitButton({
   className = "btn",
   name,
   value,
+  disabled = false,
 }: {
   children: React.ReactNode;
   pendingLabel: string;
   className?: string;
   name?: string;
   value?: string;
+  disabled?: boolean;
 }) {
   const { pending, data } = useFormStatus();
   // With several submit buttons in one form, only the one pressed shows progress.
   const pressed = pending && (name === undefined || data?.get(name) === value);
   return (
-    <button type="submit" name={name} value={value} disabled={pending} className={className}>
+    <button type="submit" name={name} value={value} disabled={pending || disabled} className={className}>
       {pressed ? pendingLabel : children}
     </button>
   );

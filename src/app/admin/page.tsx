@@ -54,9 +54,9 @@ async function Dashboard() {
           </Link>
         }
       />
-      <ul className="mt-8 grid gap-px border bg-line sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((tile) => (
-          <li key={tile.label} className="bg-paper">
+          <li key={tile.label} className="overflow-hidden rounded-lg border bg-paper">
             <Link href={tile.href} className="group flex h-full flex-col p-6 hover:bg-surface">
               <span className="eyebrow text-muted">{tile.label}</span>
               <span className="mt-4 text-heading tabular-nums">{tile.value}</span>

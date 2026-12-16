@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, products, productStock, stockAdjustments, user } from "@/db/schema";
+import { categories, orderItems, orders, products, productStock, stockAdjustments, user } from "@/db/schema";
 import type { CatalogStatus, StockFilter } from "@/lib/admin-catalog";
 import { LOW_STOCK_THRESHOLD } from "@/lib/products";
 
@@ -118,6 +118,17 @@ export async function getAdminProduct(id: number) {
 }
 
 export type AdminProduct = NonNullable<Awaited<ReturnType<typeof getAdminProduct>>>;
+
+/** Units of each size held by checkouts in progress (already taken off product_stock). */
+export async function getHeldStock(productId: number): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ size: orderItems.size, held: sql<number>`sum(${orderItems.quantity})::int` })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(eq(orderItems.productId, productId), eq(orders.status, "pending")))
+    .groupBy(orderItems.size);
+  return new Map(rows.map((row) => [row.size, Number(row.held)]));
+}
 
 export async function getStockHistory(productId: number, limit = 15) {
   return db

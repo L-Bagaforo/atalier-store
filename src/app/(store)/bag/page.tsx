@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { CheckoutNotice } from "@/app/(store)/checkout/actions";
 import { BagView } from "@/components/bag/bag-view";
 import { getProductsBySlugs } from "@/db/queries/catalog";
 import { auth } from "@/lib/auth";
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function BagPage() {
+const NOTICES = ["cancelled", "unavailable", "busy", "error"] as const satisfies readonly CheckoutNotice[];
+
+export default function BagPage({ searchParams }: PageProps<"/bag">) {
   return (
     <>
       <div className="layout-content pt-8 lg:pt-12">
@@ -34,22 +37,29 @@ export default function BagPage() {
 
       {/* The bag lives in a cookie, so everything below renders per request. */}
       <Suspense fallback={<BagSkeleton />}>
-        <Bag />
+        <Bag searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Bag() {
+async function Bag({ searchParams }: Pick<PageProps<"/bag">, "searchParams">) {
   const lines = parseBag((await cookies()).get(BAG_COOKIE)?.value);
-  const [products, session] = await Promise.all([
+  const [products, session, query] = await Promise.all([
     getProductsBySlugs([...new Set(lines.map((line) => line.slug))]),
     auth.api.getSession({ headers: await headers() }),
+    searchParams,
   ]);
+  const checkoutNotice = NOTICES.find((notice) => notice === query.checkout);
 
   return (
     <div className="layout-content pb-section">
-      <BagView products={products} initialLines={lines} signedIn={session !== null} />
+      <BagView
+        products={products}
+        initialLines={lines}
+        signedIn={session !== null}
+        checkoutNotice={checkoutNotice}
+      />
     </div>
   );
 }

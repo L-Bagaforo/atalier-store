@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { primaryNav } from "@/lib/catalog";
 import { AccountLink } from "./account-link";
+import { WelcomeBanner } from "./auth/welcome-banner";
 import { BagLink } from "./bag-link";
 import { HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { Logo } from "./logo";
@@ -55,6 +56,7 @@ export function SiteHeader() {
             <BagLink className={iconButton} />
           </div>
         </div>
+        <WelcomeBanner />
       </header>
     </>
   );

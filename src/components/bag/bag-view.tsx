@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useFormStatus } from "react-dom";
+import { type CheckoutNotice, startCheckout } from "@/app/(store)/checkout/actions";
 import {
   type BagLine,
   bagLineKey,
@@ -23,6 +25,28 @@ function pieces(count: number) {
 
 type Row = { line: BagLine; key: string; product: Product; stock: number };
 
+const NOTICES: Record<CheckoutNotice, string> = {
+  cancelled: "Checkout cancelled. Nothing was charged, and your pieces are still in your bag.",
+  unavailable:
+    "Some pieces sold out or have less stock than your bag asked for. Please review your bag and check out again.",
+  busy: "Your checkout is still being prepared. Please wait a moment and try again.",
+  error: "We couldn't open checkout just now. Nothing was charged; please try again.",
+};
+
+function CheckoutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-describedby="checkout-note"
+      className="btn mt-4 w-full lg:mt-6 lg:[--btn-h:3.5rem]"
+    >
+      {pending ? "Opening secure checkout…" : "Proceed to checkout"}
+    </button>
+  );
+}
+
 /**
  * Bag lines with quantity, remove and move-to-wishlist, plus the order
  * summary. Prices and stock come from the catalog, never from the cookie.
@@ -31,12 +55,15 @@ export function BagView({
   products,
   initialLines,
   signedIn,
+  checkoutNotice,
 }: {
   products: Product[];
   /** The bag as the server read it, shown until the client store hydrates. */
   initialLines: BagLine[];
   /** Signed-out customers create an account before checking out. */
   signedIn: boolean;
+  /** Why checkout sent the customer back here, if it did. */
+  checkoutNotice?: CheckoutNotice;
 }) {
   const stored = useSyncExternalStore(subscribeBag, getBagSnapshot, () => null);
   const lines = stored ?? initialLines;
@@ -110,6 +137,11 @@ export function BagView({
       ) : (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
+            {checkoutNotice ? (
+              <p role="status" className="mb-2 border-l-2 border-ink bg-surface px-4 py-3 text-caption">
+                {NOTICES[checkoutNotice]}
+              </p>
+            ) : null}
             {adjusted || hasUnavailable ? (
               <div className="mb-2 flex flex-col gap-1 border-l-2 border-ink bg-surface px-4 py-3 text-caption">
                 {adjusted ? <p>Some quantities were updated to match the stock we have.</p> : null}
@@ -235,7 +267,7 @@ export function BagView({
               </div>
             </dl>
             <p className="mt-1 hidden text-micro uppercase text-muted lg:block">
-              Taxes calculated at checkout
+              Shipping and duties included
             </p>
 
             {!signedIn && count > 0 ? (
@@ -246,6 +278,11 @@ export function BagView({
               >
                 Proceed to checkout
               </Link>
+            ) : signedIn && count > 0 ? (
+              // Sends nothing: the server reads the bag cookie and the prices itself.
+              <form action={startCheckout}>
+                <CheckoutButton />
+              </form>
             ) : (
               <button
                 type="button"
@@ -260,7 +297,7 @@ export function BagView({
               {count === 0
                 ? "Only sold-out pieces are in your bag."
                 : signedIn
-                  ? "Online checkout is coming soon."
+                  ? "Secure payment with Stripe. Sold-out pieces are left out."
                   : "Sign in or create an account first."}
             </p>
 

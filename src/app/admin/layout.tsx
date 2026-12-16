@@ -14,6 +14,7 @@ const nav = [
   { label: "Dashboard", href: "/admin" },
   { label: "Products", href: "/admin/products" },
   { label: "Categories", href: "/admin/categories" },
+  { label: "Orders", href: "/admin/orders" },
 ] as const;
 
 /**

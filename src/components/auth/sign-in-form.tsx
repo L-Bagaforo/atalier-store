@@ -4,7 +4,6 @@ import { useActionState, useState } from "react";
 import { signIn } from "@/app/(store)/sign-in/actions";
 import { AuthSwitch } from "./auth-page";
 import { FormAlert, FormField, PasswordToggle } from "./form-field";
-import { SignedInPanel } from "./signed-in-panel";
 import { signUpHref, type SignInState } from "@/lib/sign-up";
 
 const initialState: SignInState = { status: "idle" };
@@ -16,12 +15,6 @@ const initialState: SignInState = { status: "idle" };
 export function SignInForm({ next }: { next: string | null }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
   const [showPassword, setShowPassword] = useState(false);
-
-  if (state.status === "success") {
-    return (
-      <SignedInPanel title={`Welcome back, ${state.name}.`} message="You're signed in." next={state.next} />
-    );
-  }
 
   const errors = state.status === "error" ? state.fieldErrors : {};
   const email = state.status === "error" ? state.values.email : "";

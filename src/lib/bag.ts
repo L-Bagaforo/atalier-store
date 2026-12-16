@@ -1,8 +1,9 @@
 /**
- * Shopping bag kept in a cookie (newest line first) so the /bag page can
- * render on the server with live stock and prices. There is no checkout or
- * order yet. Shared by server and client code: keep it free of database and
- * next/headers imports.
+ * Shopping bag kept in a cookie (newest line first) so the /bag page and the
+ * checkout action can read it on the server. The cookie only says which pieces
+ * and how many: prices, stock and order totals always come from the database.
+ * Shared by server and client code: keep it free of database and next/headers
+ * imports.
  */
 
 export const BAG_COOKIE = "atelier_bag";
@@ -120,4 +121,13 @@ export function setBagQuantity(key: string, quantity: number) {
 
 export function removeFromBag(key: string) {
   write(getBagSnapshot().filter((line) => bagLineKey(line) !== key));
+}
+
+/** Removes several lines at once, e.g. the pieces of a paid order. */
+export function removeLinesFromBag(keys: string[]) {
+  const remove = new Set(keys);
+  const lines = getBagSnapshot();
+  if (lines.some((line) => remove.has(bagLineKey(line)))) {
+    write(lines.filter((line) => !remove.has(bagLineKey(line))));
+  }
 }

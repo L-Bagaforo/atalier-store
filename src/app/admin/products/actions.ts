@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { categories, products, productStock } from "@/db/schema";
@@ -247,9 +248,9 @@ const STATUS_MESSAGES: Record<CatalogStatus, string> = {
 
 // ── Stock ────────────────────────────────────────────────────────────
 
-export type StockFormState = AdminFormState<"delta" | "reason" | "note" | "size" | "quantity">;
+export type StockFormState = AdminFormState<"reason" | "note" | "size" | "quantity">;
 
-const MAX_STOCK_CHANGE = 100_000;
+const MAX_STOCK = 100_000;
 
 async function productSlugs(productId: number) {
   return db.query.products.findFirst({
@@ -260,31 +261,39 @@ async function productSlugs(productId: number) {
 }
 
 /**
- * Adds or removes units of one size. One statement updates the row and writes
- * the audit entry, and only if stock stays at or above zero, so concurrent
- * changes can't overwrite each other or go negative.
+ * Sets one size to the count the admin entered. The form also sends the count
+ * the admin was looking at (`expected`); the update only applies if stock still
+ * equals it, so a change someone else made in the meantime (or a checkout holding or
+ * returning stock) is never silently overwritten. One statement updates the row and writes the
+ * audit entry with the resulting difference.
  */
-export async function adjustStock(_previous: StockFormState, formData: FormData): Promise<StockFormState> {
+export async function setStock(_previous: StockFormState, formData: FormData): Promise<StockFormState> {
   const session = await requireAdmin();
 
   const productId = Number(formData.get("productId"));
   const stockId = Number(formData.get("stockId"));
-  const deltaRaw = String(formData.get("delta") ?? "").trim();
-  const delta = Number(deltaRaw);
+  const expected = Number(formData.get("expected"));
+  const quantityRaw = String(formData.get("quantity") ?? "").trim();
+  const quantity = Number(quantityRaw);
   const reason = String(formData.get("reason") ?? "");
   const note = String(formData.get("note") ?? "").trim().slice(0, 200) || null;
-  const values = { delta: deltaRaw, reason, note: note ?? "" };
+  const values = { quantity: quantityRaw, reason, note: note ?? "" };
 
-  if (!deltaRaw || !Number.isInteger(delta) || delta === 0 || Math.abs(delta) > MAX_STOCK_CHANGE)
-    return { status: "error", fieldErrors: { delta: "Enter a whole number such as 5 or -2." }, values };
+  if (!/^\d+$/.test(quantityRaw) || quantity > MAX_STOCK)
+    return { status: "error", fieldErrors: { quantity: "Enter a whole number, 0 or more." }, values };
+  if (!Number.isInteger(expected) || expected < 0)
+    return { status: "error", message: "Reload the page and try again.", fieldErrors: {}, values };
+  if (quantity === expected)
+    return { status: "error", fieldErrors: { quantity: "That is already the current stock." }, values };
   if (!(ADJUSTMENT_REASONS as readonly string[]).includes(reason))
     return { status: "error", fieldErrors: { reason: "Choose a reason." }, values };
 
+  const delta = quantity - expected;
   const result = await db.execute<{ quantity_after: number }>(sql`
     with updated as (
       update product_stock
-      set quantity = quantity + ${delta}, updated_at = now()
-      where id = ${stockId} and product_id = ${productId} and quantity + ${delta} >= 0
+      set quantity = ${quantity}::int, updated_at = now()
+      where id = ${stockId} and product_id = ${productId} and quantity = ${expected}::int
       returning product_id, size, quantity
     )
     insert into stock_adjustments (product_id, size, delta, quantity_after, reason, note, actor_user_id)
@@ -296,16 +305,26 @@ export async function adjustStock(_previous: StockFormState, formData: FormData)
 
   const [row] = result.rows;
   if (!row) {
+    const current = await db.query.productStock.findFirst({
+      where: and(eq(productStock.id, stockId), eq(productStock.productId, productId)),
+      columns: { quantity: true },
+    });
+    // Re-render the page so the row shows the count that is really stored now.
+    refresh();
     return {
       status: "error",
-      fieldErrors: { delta: "That would take stock below zero, or the size no longer exists." },
-      values,
+      fieldErrors: {
+        quantity: current
+          ? `Stock changed to ${current.quantity} since you opened this page. Nothing was saved; check the new count and try again.`
+          : "This size no longer exists.",
+      },
+      values: { ...values, quantity: "" },
     };
   }
 
   const product = await productSlugs(productId);
   invalidateCatalog({ products: product ? [product.slug] : [], categories: product ? [product.category.slug] : [] });
-  return { status: "success", message: `Stock is now ${row.quantity_after}.` };
+  return { status: "success", message: `Saved. Stock is now ${row.quantity_after} (${delta > 0 ? "+" : ""}${delta}).` };
 }
 
 /** Adds a size at the end of the list, logging its starting quantity. */
@@ -321,7 +340,7 @@ export async function addSize(_previous: StockFormState, formData: FormData): Pr
   const fieldErrors: Partial<Record<"size" | "quantity", string>> = {};
   if (!size) fieldErrors.size = "Enter a size, e.g. M, EU 39 or One size.";
   else if (size.length > MAX_SIZE_LENGTH) fieldErrors.size = `Use ${MAX_SIZE_LENGTH} characters or fewer.`;
-  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_STOCK_CHANGE)
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_STOCK)
     fieldErrors.quantity = "A whole number, 0 or more.";
   if (Object.keys(fieldErrors).length > 0) return { status: "error", fieldErrors, values };
 
@@ -350,19 +369,33 @@ export async function addSize(_previous: StockFormState, formData: FormData): Pr
   return { status: "success", message: `Added ${size}.` };
 }
 
-/** Removes a size, only once its stock is zero. Saved bags with it then show it as sold out. */
+/**
+ * Removes a size, only once its stock is zero and no checkout in progress holds
+ * any of it (an ending checkout returns its stock to this row). Saved bags with
+ * it then show it as sold out.
+ */
 export async function removeSize(_previous: StockFormState, formData: FormData): Promise<StockFormState> {
   await requireAdmin();
 
   const productId = Number(formData.get("productId"));
   const stockId = Number(formData.get("stockId"));
 
+  const notHeld = sql`not exists (
+    select 1 from order_items oi join orders o on o.id = oi.order_id
+    where o.status = 'pending' and oi.product_id = ${productStock.productId} and oi.size = ${productStock.size}
+  )`;
   const deleted = await db
     .delete(productStock)
-    .where(and(eq(productStock.id, stockId), eq(productStock.productId, productId), eq(productStock.quantity, 0)))
+    .where(
+      and(eq(productStock.id, stockId), eq(productStock.productId, productId), eq(productStock.quantity, 0), notHeld),
+    )
     .returning({ size: productStock.size });
   if (deleted.length === 0)
-    return { status: "error", message: "Only sizes with zero stock can be removed.", fieldErrors: {} };
+    return {
+      status: "error",
+      message: "Only sizes with zero stock, and none held in a checkout in progress, can be removed.",
+      fieldErrors: {},
+    };
 
   const product = await productSlugs(productId);
   invalidateCatalog({ products: product ? [product.slug] : [], categories: product ? [product.category.slug] : [] });

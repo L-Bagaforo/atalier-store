@@ -1,7 +1,10 @@
 "use server";
 
 import { APIError } from "better-auth/api";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { adminLandingPath } from "@/lib/admin-landing";
+import { WELCOME_COOKIE } from "@/lib/welcome";
 import { auth } from "@/lib/auth";
 import { safeNextPath, type SignInField, type SignInState } from "@/lib/sign-up";
 
@@ -17,17 +20,14 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   if (!password) fieldErrors.password = "Please enter your password.";
   if (Object.keys(fieldErrors).length > 0) return { status: "error", fieldErrors, values };
 
+  const next = safeNextPath(formData.get("next"));
+  let result: Awaited<ReturnType<typeof auth.api.signInEmail>>;
   try {
     // nextCookies() applies the session cookie, so the customer is signed in.
-    const result = await auth.api.signInEmail({
+    result = await auth.api.signInEmail({
       body: { email, password },
       headers: await headers(),
     });
-    return {
-      status: "success",
-      name: result.user.name,
-      next: safeNextPath(formData.get("next")),
-    };
   } catch (error) {
     // Same message whether the email or the password is wrong, so the form
     // doesn't reveal which addresses have accounts.
@@ -50,4 +50,18 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
       values,
     };
   }
+
+  // Admins go straight to the admin area (redirect() must stay outside the try,
+  // since it works by throwing).
+  if (result.user.role === "admin") redirect(adminLandingPath(next));
+
+  // Customers go to the page they came from, or the homepage, where the header
+  // shows a one-time "Welcome back" note. The banner deletes this cookie as soon
+  // as it reads it, so the note is gone on the next refresh.
+  (await cookies()).set(WELCOME_COOKIE, result.user.name, {
+    path: "/",
+    maxAge: 60,
+    sameSite: "lax",
+  });
+  redirect(next ?? "/");
 }

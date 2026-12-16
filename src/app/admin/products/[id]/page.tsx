@@ -10,7 +10,13 @@ import { ProductForm } from "@/components/admin/product-form";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { StatusControls } from "@/components/admin/status-controls";
 import { StockPanel } from "@/components/admin/stock-panel";
-import { type AdminProduct, getAdminProduct, getCategoryOptions, getStockHistory } from "@/db/queries/admin-catalog";
+import {
+  type AdminProduct,
+  getAdminProduct,
+  getCategoryOptions,
+  getHeldStock,
+  getStockHistory,
+} from "@/db/queries/admin-catalog";
 import { requireAdmin } from "@/lib/admin";
 import { describeImageSrc, REASON_LABELS } from "@/lib/admin-catalog";
 
@@ -37,10 +43,11 @@ async function EditProduct({ params, searchParams }: PageProps<"/admin/products/
   const id = Number(idParam);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [product, categories, history, query] = await Promise.all([
+  const [product, categories, history, held, query] = await Promise.all([
     getAdminProduct(id),
     getCategoryOptions(),
     getStockHistory(id),
+    getHeldStock(id),
     searchParams,
   ]);
   if (!product) notFound();
@@ -77,8 +84,8 @@ async function EditProduct({ params, searchParams }: PageProps<"/admin/products/
         </div>
       ) : null}
 
-      <div className="mt-8 grid gap-12 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="max-w-content">
+      <div className="mt-8 grid gap-12 xl:grid-cols-[minmax(0,1fr)_36rem]">
+        <div className="max-w-[content]">
           <ProductForm
             productId={product.id}
             initial={formValues(product)}
@@ -88,7 +95,7 @@ async function EditProduct({ params, searchParams }: PageProps<"/admin/products/
           />
         </div>
 
-        <aside className="flex flex-col gap-12">
+        <aside className="flex flex-col gap-12 xl:mr-26">
           <section aria-labelledby="status-heading">
             <h2 id="status-heading" className="eyebrow mb-4 text-muted">
               Visibility
@@ -107,7 +114,12 @@ async function EditProduct({ params, searchParams }: PageProps<"/admin/products/
             </h2>
             <StockPanel
               productId={product.id}
-              sizes={product.stock.map((row) => ({ id: row.id, size: row.size, quantity: row.quantity }))}
+              sizes={product.stock.map((row) => ({
+                id: row.id,
+                size: row.size,
+                quantity: row.quantity,
+                held: held.get(row.size) ?? 0,
+              }))}
             />
           </section>
 

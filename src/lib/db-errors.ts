@@ -24,3 +24,9 @@ export function uniqueViolation(error: unknown): string | null {
   const { code, constraint } = pgError(error);
   return code === "23505" ? (constraint ?? "") : null;
 }
+
+/** The check constraint a query violated, if that is why it failed. */
+export function checkViolation(error: unknown): string | null {
+  const { code, constraint } = pgError(error);
+  return code === "23514" ? (constraint ?? "") : null;
+}

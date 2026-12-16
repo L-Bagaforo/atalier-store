@@ -1,6 +1,6 @@
 import "server-only";
 
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 
 /**
  * Expires the storefront's cached catalog reads after an admin write, so the
@@ -18,4 +18,14 @@ export function invalidateCatalog({
   updateTag("catalog");
   for (const slug of new Set(products)) updateTag(`product:${slug}`);
   for (const slug of new Set(categories)) updateTag(`category:${slug}`);
+}
+
+/**
+ * Expires the same catalog reads from a route handler (Stripe webhook, order
+ * reconciliation), where updateTag isn't available. `expire: 0` makes the next
+ * read miss, so stock returned by an ended checkout shows at once.
+ */
+export function expireCatalog(products: string[] = []) {
+  revalidateTag("catalog", { expire: 0 });
+  for (const slug of new Set(products)) revalidateTag(`product:${slug}`, { expire: 0 });
 }

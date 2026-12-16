@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthHeader, AuthPageShell, AuthSkeleton } from "@/components/auth/auth-page";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { SignedInPanel } from "@/components/auth/signed-in-panel";
+import { adminLandingPath } from "@/lib/admin-landing";
 import { auth } from "@/lib/auth";
 import { safeNextPath } from "@/lib/sign-up";
 
@@ -28,6 +30,8 @@ async function SignInContent({ searchParams }: Pick<PageProps<"/sign-in">, "sear
   const next = safeNextPath((await searchParams).next);
   const session = await auth.api.getSession({ headers: await headers() });
   const checkingOut = next === "/bag";
+
+  if (session?.user.role === "admin") redirect(adminLandingPath(next));
 
   if (session) {
     return (

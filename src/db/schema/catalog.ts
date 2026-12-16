@@ -9,8 +9,10 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { orders } from "./orders";
 
 /** `{ src, alt }` image entry stored in `products.images`. Mirrors `ImageAsset` in src/lib/images.ts. */
 export type ProductImage = { src: string; alt: string };
@@ -107,11 +109,16 @@ export const stockAdjustmentReason = pgEnum("stock_adjustment_reason", [
   "damage",
   "return",
   "new_size",
+  // Written by checkout, not by an admin: stock held for a pending order, and
+  // returned when that order expires, fails or is cancelled.
+  "checkout_hold",
+  "checkout_release",
 ]);
 export type StockAdjustmentReason = (typeof stockAdjustmentReason.enumValues)[number];
 
 /**
- * Audit log of stock changes made in the admin. Each row is written in the same
+ * Audit log of stock changes: admin edits, plus checkout holds and releases
+ * (which carry `order_id` and no actor). Each row is written in the same
  * statement as the change it records. Product and size are kept as a snapshot
  * so history survives a size being removed.
  */
@@ -128,6 +135,7 @@ export const stockAdjustments = pgTable(
     reason: stockAdjustmentReason("reason").notNull(),
     note: text("note"),
     actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
     createdAt: timestamps.createdAt,
   },
   (table) => [index("stock_adjustments_product_id_created_at_idx").on(table.productId, table.createdAt)],
